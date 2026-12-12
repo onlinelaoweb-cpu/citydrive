@@ -896,6 +896,7 @@ function bezPt(b,t,out){const u=1-t;out.x=u*u*b.p0[0]+2*u*t*b.p1[0]+t*t*b.p2[0];
 function bezTan(b,t){const u=1-t;return [2*u*(b.p1[0]-b.p0[0])+2*t*(b.p2[0]-b.p1[0]),2*u*(b.p1[1]-b.p0[1])+2*t*(b.p2[1]-b.p1[1])];}
 const _bp={x:0,z:0};
 function chooseTurn(t){
+  if(t.cop)return copTurn(t);
   const [bi,bj]=t.b,d=t.d;const opts=[];
   const L=[d[1],-d[0]],R=[-d[1],d[0]];
   const ok=dd=>{const ni=bi+dd[0],nj=bj+dd[1];return ni>=0&&ni<=N&&nj>=0&&nj<=N;};
@@ -1863,6 +1864,35 @@ MDEF.drift={name:'Drift King',icon:'🌀',desc:'Slide around the car park! Hold 
    if(!medal)finishMission(M,false,{line:'Score '+sc+'  ·  Bronze needs 1500'});else finishMission(M,true,{medal,coins:[60,110,180][medal-1],line:'Drift score '+sc,score:sc});}},
  hud(M){return{x:'Drift '+Math.floor(M.score)+' · x'+M.mult+' · 🥉1500 🥈4000 🥇8000',m:fmtT(M.timeLeft),warn:M.timeLeft<10};}};
 MORDER.push('thief','drift');
+
+/* ---------- Police Escape: a cop chases YOU through the city ---------- */
+function copTurn(t){
+  const [bi,bj]=t.b,d=t.d,L=[d[1],-d[0]],R=[-d[1],d[0]];let best=null,bd=1e9;
+  for(const dd of [d,L,R]){const ni=bi+dd[0],nj=bj+dd[1];if(ni<0||ni>N||nj<0||nj>N)continue;
+    const dist=Math.hypot(rc(ni)-car.x,rc(nj)-car.z)+(dd===d?-4:0);if(dist<bd){bd=dist;best=dd;}}
+  return best||[-d[0],-d[1]];
+}
+MDEF.police={name:'Police Escape',icon:'🚓',desc:'A police car is after you! Lose it: stay far away for 10 seconds. Don\'t let it stay close or you get caught!',reward:'🪙 80–200',
+ init(M){
+  const m=buildCarStatic('sport',0xf4f4f4);scene.add(m.root);
+  const lm=c=>new THREE.Mesh(new THREE.BoxGeometry(.7,.22,.35),new THREE.MeshBasicMaterial({color:c}));
+  const r=lm(0xff2020),b=lm(0x2060ff);r.position.set(-.4,1.38,-.1);b.position.set(.4,1.38,-.1);m.tilt.add(r,b);m.lr=r;m.lb=b;
+  const t={m,def:m.def,x:0,z:0,h:0,v:0,vx:0,vz:0,spin:0,cruise:24,bump:0,ghost:0,blockT:0,mode:'edge',a:[0,0],b:[0,1],d:[0,1],s:20,y:0,braking:false,thief:true,cop:true,circ:[-1.5,1.5],r:1,mass:1.1};
+  TRAFFIC.push(t);for(let q=0;q<80;q++){spawnTraffic(t,false);const d=Math.hypot(t.x-car.x,t.z-car.z);if(d>45&&d<110)break;}
+  THIEF=t;M.cop=t;M.timeLeft=100;M.esc=0;M.need=10;M.bust=0;M.bneed=4;M.sirT=0;
+  toast('🚓 Police! Get away — keep far from the cop!',3000);},
+ update(M,dt){M.timeLeft-=dt;const t=M.cop,d=Math.hypot(t.x-car.x,t.z-car.z);M.dist=d;
+  t.cruise=Math.min(33,24+(100-M.timeLeft)*.09);
+  const fl=Math.floor(simTime*6)%2;t.m.lr.visible=!!fl;t.m.lb.visible=!fl;
+  M.sirT-=dt;if(M.sirT<=0&&AC&&S.sound&&d<80){M.sirT=.45;tone(fl?760:980,AC.currentTime,.3,'square',.035,master);}
+  if(d>65)M.esc+=dt*(d>110?1.5:1);else M.esc=Math.max(0,M.esc-dt*.7);
+  if(d<11)M.bust+=dt;else M.bust=Math.max(0,M.bust-dt*.8);
+  setTargets([{x:t.x,z:t.z,icon:'🚓',color:0x3a6cff,ringR:3}]);
+  if(M.esc>=M.need){const medal=M.timeLeft>=65?3:M.timeLeft>=35?2:1;sfx('ok');finishMission(M,true,{medal,coins:[80,130,200][medal-1],line:'Escaped with '+fmtT(M.timeLeft)+' left!'});return;}
+  if(M.bust>=M.bneed){finishMission(M,false,{line:'The police caught you! Keep your distance next time.'});return;}
+  if(M.timeLeft<=0)finishMission(M,false,{line:'Time up — the cop is still on your tail!'});},
+ hud(M){const d=Math.round(M.dist||0);return{x:(M.bust>.5?'⚠ BUSTED '+Math.round(M.bust/M.bneed*100)+'%  ·  ':'')+'Escape '+Math.round(M.esc/M.need*100)+'%  ·  cop '+d+' m'+(d>65?' ✅':' — get >65 m away!'),m:fmtT(M.timeLeft),warn:M.bust>.5||M.timeLeft<12};}};
+MORDER.push('police');
 
 /* ---------- init + hooks ---------- */
 function initFeatures(){
