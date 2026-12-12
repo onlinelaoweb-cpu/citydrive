@@ -1257,8 +1257,10 @@ function audioUpdate(dt){
 const kb={},tk={},kb1={},kb2={};let camPress=false;
 const K1={KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',Space:'hb',ShiftLeft:'nitro',KeyH:'horn'},K2={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'gas',ArrowDown:'brake',Enter:'hb',ShiftRight:'nitro',Slash:'nitro',Numpad0:'hb'};
 const KMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',Space:'hb',ShiftLeft:'nitro',ShiftRight:'nitro',KeyH:'horn'};
+function clearKeys(){for(const k in kb)kb[k]=false;for(const k in kb1)kb1[k]=false;for(const k in kb2)kb2[k]=false;for(const k in tk)tk[k]=false;}
 addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT')return;
+  if(e.metaKey||e.key==='Meta'){clearKeys();return;}
   initAudio();const k=KMAP[e.code];if(k){kb[k]=true;if(STATE==='play'||STATE==='race2')e.preventDefault();}
   if(K1[e.code])kb1[K1[e.code]]=true;if(K2[e.code]){kb2[K2[e.code]]=true;if(STATE==='race2')e.preventDefault();}
   if(e.repeat)return;
@@ -1268,7 +1270,8 @@ addEventListener('keydown',e=>{
   else if(STATE==='photo'){if(e.code==='Escape')exitPhoto();else if(e.code==='Enter')savePhoto();}
   else if(STATE==='pause'&&(e.code==='Escape'||e.code==='KeyP'))resumeGame();
 });
-addEventListener('keyup',e=>{const k=KMAP[e.code];if(k)kb[k]=false;if(K1[e.code])kb1[K1[e.code]]=false;if(K2[e.code])kb2[K2[e.code]]=false;});
+addEventListener('focus',clearKeys);document.addEventListener('visibilitychange',clearKeys);
+addEventListener('keyup',e=>{if(e.key==='Meta'){clearKeys();return;}const k=KMAP[e.code];if(k)kb[k]=false;if(K1[e.code])kb1[K1[e.code]]=false;if(K2[e.code])kb2[K2[e.code]]=false;});
 addEventListener('blur',()=>{for(const k in kb)kb[k]=false;for(const k in kb1)kb1[k]=false;for(const k in kb2)kb2[k]=false;for(const k in tk)tk[k]=false;if(STATE==='play'||STATE==='race2')pauseGame();});
 [['bL','left'],['bR','right'],['bG','gas'],['bB','brake'],['bH','hb'],['bN','nitro'],['bK','horn'],['bC','cam']].forEach(([id,k])=>{
   const b=$(id);
@@ -1296,7 +1299,7 @@ function pollInput(){
   if(DBG&&window.__bot){const b=window.__bot();inp.steer=b.steer||0;inp.gas=b.gas||0;inp.brake=b.brake||0;inp.hb=b.hb||0;inp.nitro=b.nitro||0;inp.pitch=b.pitch||0;inp.roll=b.roll||0;return;}
   let g=null;if(OPT.pad&&!GP_OFF){try{g=(navigator.getGamepads&&navigator.getGamepads()[TWO?0:0])||null;}catch(e){GP_OFF=true;}}
   let gx=0,gg=0,gb=0,ghb=0,gn=0;
-  if(g){gx=Math.abs(g.axes[0])>.15?-g.axes[0]:0;gg=g.buttons[7]?g.buttons[7].value:0;gb=g.buttons[6]?g.buttons[6].value:0;ghb=g.buttons[0]&&g.buttons[0].pressed?1:0;gn=(g.buttons[2]&&g.buttons[2].pressed)||(g.buttons[5]&&g.buttons[5].pressed)?1:0;
+  if(g){gx=(g.mapping==='standard'&&Math.abs(g.axes[0])>.25)?-g.axes[0]:0;gg=g.buttons[7]?g.buttons[7].value:0;gb=g.buttons[6]?g.buttons[6].value:0;ghb=g.buttons[0]&&g.buttons[0].pressed?1:0;gn=(g.buttons[2]&&g.buttons[2].pressed)||(g.buttons[5]&&g.buttons[5].pressed)?1:0;
     const edge=(i,fn)=>{const p=g.buttons[i]&&g.buttons[i].pressed;if(p&&!gpPrev[i])fn();gpPrev[i]=p;};edge(3,()=>STATE==='play'&&cycleCam());edge(9,()=>{if(STATE==='play')pauseGame();else if(STATE==='pause')resumeGame();});}
   const K=TWO?(n=>kb1[n]||tk[n]):(n=>kb[n]||tk[n]);
   let st=(K('left')?1:0)-(K('right')?1:0)+gx;
