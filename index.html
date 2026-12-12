@@ -183,25 +183,25 @@ const SIDE_H=0.18, GRAV=17;
 const SAVE_KEY='citydrive.v1';
 const S={coins:0,own:[1,0,0,0,0,0,0,0,0,0],car:0,col:[0,0,0,0,0,0,0,0,0,0],up:{},home:[0,0,0,0,0,0],medal:{},best:{},sound:1,music:1,cam:0};
 try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s)Object.assign(S,s);}catch(e){}
-const OPT=Object.assign({steer:0,auto:0,assist:0,btn:1,q:TOUCH?1:2,mouse:0,pad:1,mirror:0,weather:0,voice:1},S.opt||{});S.opt=OPT;
+const OPT=Object.assign({steer:0,auto:0,assist:0,btn:1,q:TOUCH?1:2,mouse:0,pad:1,mirror:0,weather:0,voice:1},S.opt||{});S.opt=OPT;if(!OPT.v2){OPT.v2=1;if(!TOUCH&&OPT.q>1)OPT.q=1;}
 if(S.wheel===0&&!S.optInit){OPT.steer=1;}S.optInit=1;
 while(S.own.length<10)S.own.push(0);while(S.col.length<10)S.col.push(0);S.xp=S.xp||0;S.story=S.story||{ch:0,st:0};
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
 
 /* ================= renderer / scene ================= */
 const canvas=$('gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!TOUCH,powerPreference:'high-performance'});
-let PR=Math.min(window.devicePixelRatio||1,TOUCH?[.75,1,1.5][OPT.q]:[.85,1.1,1.75][OPT.q]);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'default'});
+let PR=Math.min(window.devicePixelRatio||1,TOUCH?[.75,1,1.5][OPT.q]:[.85,1,1.35][OPT.q]);
 renderer.setPixelRatio(PR);
 const SHADOWS=true;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(64,1,0.3,2000);
 scene.add(camera);
 scene.fog=new THREE.Fog(0x9ec8e8,90,440);
 const hemi=new THREE.HemisphereLight(0xcfe3ff,0x4a5a3a,0.6);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,1);scene.add(sun);scene.add(sun.target);
-if(SHADOWS){sun.castShadow=OPT.q>=2||(OPT.q>=1&&!TOUCH);sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-70;sc.right=70;sc.top=70;sc.bottom=-70;sc.near=10;sc.far=400;sun.shadow.bias=-0.0004;}
+if(SHADOWS){sun.castShadow=OPT.q>=2||(OPT.q>=1&&!TOUCH);sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-70;sc.right=70;sc.top=70;sc.bottom=-70;sc.near=10;sc.far=400;sun.shadow.bias=-0.0004;}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
@@ -1434,7 +1434,7 @@ function lightAndCam(dt){
 function frame(now){
   requestAnimationFrame(frame);
   let dt=(now-lastT)/1000;
-  if(OPT.q===0&&!DBG&&dt<.029)return;
+  if(!DBG&&dt<(OPT.q===0?.029:.0135))return;
   lastT=now;if(dt>.1)dt=.1;if(dt<=0)return;
   if(!paused&&STATE!=='photo')update(dt);
   for(const f of EXT_FRAME)f(dt);
@@ -1455,10 +1455,10 @@ var TWO=false;
 let lastQ=-1;
 function applyQuality(){
   const q=OPT.q;
-  PR=Math.min(window.devicePixelRatio||1,TOUCH?[.75,1,1.5][q]:[.85,1.1,1.75][q]);
+  PR=Math.min(window.devicePixelRatio||1,TOUCH?[.75,1,1.5][q]:[.85,1,1.35][q]);
   renderer.setPixelRatio(PR);resize();
   const sh=q>=2||(q>=1&&!TOUCH);
-  const ms=q>=2?2048:1024;
+  const ms=1024;
   if(sun.shadow.mapSize.x!==ms||sun.castShadow!==sh){
     sun.castShadow=sh;sun.shadow.mapSize.set(ms,ms);
     if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
